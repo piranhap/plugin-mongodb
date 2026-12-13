@@ -725,6 +725,24 @@ class BulkTest extends MongoDbContainer {
     }
 
     @Test
+    void insertOneWithDocumentAndOtherKeysFails() {
+        var input = new BufferedReader(new StringReader(
+            "{\"insertOne\": {\"document\": {\"_id\": 1, \"a\": 1}, \"extra\": 2}}"
+        ));
+
+        var ex = assertThrows(
+            IllegalArgumentException.class,
+            () -> Flux.create(Bulk.builder().build().ndJSonReader(input), FluxSink.OverflowStrategy.BUFFER)
+                .count()
+                .block()
+        );
+
+        assertThat(ex.getMessage(), is(
+            "Invalid bulk request on line 1: insertOne does not support key 'extra' next to 'document': put it inside 'document' or use the flat form without 'document'"
+        ));
+    }
+    
+    @Test
     void blankLinesDoNotAlterEmittedRecordCountOnFailure() throws Exception {
         var database = newDatabase();
         var runContext = runContextFactory.of();
